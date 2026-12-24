@@ -236,7 +236,7 @@ pub fn analyze(config: &Config, db: &mut Connection, t: &Target) -> Result<Analy
     let out = config
         .database
         .with_extension(format!("{}.scip", std::process::id()));
-    let result = run_analyzer(t, &out).and_then(|()| {
+    let result = run_analyzer(t, &out, false).and_then(|()| {
         std::fs::read(&out)
             .with_context(|| format!("no output from the analyzer: {}", out.display()))
     });
@@ -380,7 +380,9 @@ pub fn forget(db: &Connection, name: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn run_analyzer(t: &Target, out: &std::path::Path) -> Result<()> {
+/// `waiting`: somebody waits for the answer. Otherwise it only gets the time nobody else wants, which on a busy
+/// machine can be none at all.
+pub fn run_analyzer(t: &Target, out: &std::path::Path, waiting: bool) -> Result<()> {
     let fill = |s: &String| {
         s.replace("{path}", &t.path.to_string_lossy())
             .replace("{out}", &out.to_string_lossy())
@@ -390,7 +392,7 @@ pub fn run_analyzer(t: &Target, out: &std::path::Path) -> Result<()> {
         .command
         .split_first()
         .context("empty analyzer command")?;
-    let mut cmd = if cfg!(windows) {
+    let mut cmd = if waiting || cfg!(windows) {
         Command::new(program)
     } else {
         let mut nice = Command::new("nice");
@@ -404,7 +406,10 @@ pub fn run_analyzer(t: &Target, out: &std::path::Path) -> Result<()> {
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
     #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000 | 0x40); // no window, idle priority like `nice`
+    std::os::windows::process::CommandExt::creation_flags(
+        &mut cmd,
+        0x0800_0000 | if waiting { 0x20 } else { 0x40 }, // no window; normal priority, or idle like `nice`
+    );
     let done = cmd
         .output()
         .with_context(|| format!("cannot start the analyzer `{program}`"))?;

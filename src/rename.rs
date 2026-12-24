@@ -423,7 +423,7 @@ pub fn rename(config: &Config, db: &Connection, r: &Request) -> Result<String> {
     let out_file = config
         .database
         .with_extension(format!("rename.{}.scip", std::process::id()));
-    let ran = run_analyzer(&target, &out_file).and_then(|()| {
+    let ran = run_analyzer(&target, &out_file, true).and_then(|()| {
         std::fs::read(&out_file).with_context(|| "no output from the analyzer".to_string())
     });
     let _ = std::fs::remove_file(&out_file);
