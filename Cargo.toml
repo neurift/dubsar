@@ -1,0 +1,41 @@
+[package]
+name = "dubsar"
+version = "0.1.0"
+edition = "2024"
+description = "Shared memory for AI coding agents: code, plans and decisions in one index"
+license-file = "LICENSE"
+publish = false
+readme = "README.md"
+keywords = ["ai-agents", "mcp", "code-search", "memory"]
+categories = ["development-tools", "command-line-utilities"]
+
+[dependencies]
+anyhow = "1"
+interprocess = "2.4.11"
+notify = "9.0.1"
+rayon = "1"
+regex = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+toml = "1"
+toml_edit = "0.25.22"
+tree-sitter = "0.27"
+tree-sitter-python = "0.25"
+tree-sitter-rust = "0.24"
+
+# The window. On Linux it needs system libraries that servers do not have, so there the browser shows it.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+rfd = "0.18"
+tao = "0.38"
+wry = "0.58"
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+debug = false
