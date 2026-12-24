@@ -25,6 +25,9 @@ use std::time::{Duration, Instant, SystemTime};
 const PROTOCOL: u32 = 1;
 /// Look at the disk at least this often, whatever the watcher says.
 const RESCAN: Duration = Duration::from_secs(60);
+/// macOS reports changes a moment late, so there a question looks at the disk itself; the watcher only does the work
+/// ahead of it.
+const REPORTED_AT_ONCE: bool = !cfg!(target_os = "macos");
 const IDLE: Duration = Duration::from_secs(30 * 60);
 /// A question that takes longer than this is answered by the asking process itself.
 const PATIENCE: Duration = Duration::from_secs(20);
@@ -145,6 +148,16 @@ fn normal(path: &Path) -> String {
         .to_string()
 }
 
+/// The ways a watcher may write this path: macOS resolves links (`/var` is `/private/var`), the others do not.
+fn as_reported(path: &Path) -> Vec<String> {
+    let mut out = vec![normal(path)];
+    if cfg!(target_os = "macos") {
+        out.extend(path.canonicalize().ok().map(|p| normal(&p)));
+        out.dedup();
+    }
+    out
+}
+
 fn inside<'a>(path: &'a str, dir: &str) -> Option<&'a str> {
     let rest = path.strip_prefix(dir)?;
     if rest.is_empty() {
@@ -165,15 +178,25 @@ struct Places {
 impl Places {
     fn new(config: &Config) -> Places {
         let mut out = Places {
-            indexed: config.root.iter().map(|r| normal(&r.path)).collect(),
+            indexed: config
+                .root
+                .iter()
+                .flat_map(|r| as_reported(&r.path))
+                .collect(),
             git: vec![],
         };
         for repo in &config.repo {
-            out.git
-                .extend(branches::shared_git_dir(&repo.path).map(|d| normal(&d)));
+            out.git.extend(
+                branches::shared_git_dir(&repo.path)
+                    .iter()
+                    .flat_map(|d| as_reported(d)),
+            );
             for tree in branches::active(repo).1 {
-                out.indexed
-                    .extend(repo.dirs.iter().map(|d| normal(&tree.path.join(d))));
+                out.indexed.extend(
+                    repo.dirs
+                        .iter()
+                        .flat_map(|d| as_reported(&tree.path.join(d))),
+                );
             }
         }
         out
@@ -349,7 +372,7 @@ impl Server {
         // Read before scanning: what changes during the scan makes the next one necessary.
         let changes = self.changes.load(SeqCst);
         let quiet = changes == fresh.seen;
-        if quiet && fresh.scanned.is_some_and(|t| t.elapsed() < RESCAN) {
+        if REPORTED_AT_ONCE && quiet && fresh.scanned.is_some_and(|t| t.elapsed() < RESCAN) {
             return Ok(index::Report {
                 warnings: fresh.warnings.clone(),
                 ..Default::default()
@@ -363,7 +386,11 @@ impl Server {
         if report.incomplete || !watching {
             return Ok(report);
         }
-        if quiet && fresh.scanned.is_some() && self.changes.load(SeqCst) == changes {
+        if REPORTED_AT_ONCE
+            && quiet
+            && fresh.scanned.is_some()
+            && self.changes.load(SeqCst) == changes
+        {
             self.missed
                 .fetch_add((report.updated + report.removed) as u64, SeqCst);
         }
@@ -487,7 +514,11 @@ pub fn serve(config: Config, config_path: &Path) -> Result<()> {
             }
         })?
     };
-    let listener = ListenerOptions::new().name(name(&config)?).create_sync()?;
+    let listener = ListenerOptions::new()
+        .name(name(&config)?)
+        // On macOS the name is a file that outlives its server. We hold the lock, so whatever is there is a leftover.
+        .try_overwrite(true)
+        .create_sync()?;
     let born = [std::env::current_exe()?, config_path.to_path_buf()]
         .map(|p| (p.clone(), modified(&p)))
         .to_vec();
