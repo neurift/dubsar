@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#060811">
+<title>Dubsar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' fill='none'%3E%3Cpath stroke='%2383eaff' stroke-width='5' d='M4 29V6l20 23'/%3E%3Cpath stroke='%23a293ff' stroke-width='5' d='M30 5v23L10 5'/%3E%3C/svg%3E">
+<style>
+:root{--night:#060811;--deep:#0d1428;--line:#8fa6ff2e;--text:#f3f5ff;--soft:#b2bdd8;--faint:#8492b4;--cyan:#83eaff;--blue:#8fa6ff;--violet:#a293ff;--pink:#cf99ff;--ok:#75efd6;--warn:#ffcf87;--bad:#ff9aa8;--side:404px;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse 60% 80% at 60% 48%,#101a3f,transparent),var(--night);color:var(--text);font:15px/1.5 Arial,Helvetica,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity .3s}
+canvas:active{cursor:grabbing}
+.sheet canvas{opacity:.09}
+
+header{position:fixed;inset:0 0 auto;height:64px;padding:0 28px;display:flex;align-items:center;gap:34px;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:600;letter-spacing:-.8px}
+.brand span{color:var(--faint);font-weight:400}
+nav{display:flex;gap:4px}
+nav button{padding:8px 14px;border-radius:20px;color:var(--soft);transition:color .15s,background .15s}
+nav button:hover{color:var(--cyan)}
+nav button[aria-current=page]{background:#152442;color:var(--text)}
+.state{margin-left:auto;color:var(--faint);display:flex;align-items:center;gap:9px;font-size:14px}
+.state i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok)}
+.state.busy i{background:var(--warn);box-shadow:0 0 12px var(--warn)}
+.state.lost i{background:var(--bad);box-shadow:none}
+
+/* the map */
+.left{position:fixed;left:28px;top:80px;bottom:26px;width:calc(var(--side) - 28px);display:flex;flex-direction:column;gap:22px;z-index:3;transition:width .25s;pointer-events:none}
+.left>*{pointer-events:auto}
+.wide .left{width:min(680px,60vw)}
+.search{position:relative;flex:none}
+.search input{width:100%;height:50px;padding:0 48px 0 18px;border-radius:14px;border:1px solid #8fa6ff45;background:#0b1226e8;font-size:16px;outline-offset:1px}
+.search input::placeholder{color:var(--faint)}
+.search kbd{position:absolute;right:14px;top:13px;font:13px/22px Arial;color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:0 8px}
+.scroll{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#33426e transparent}
+.saved .number{font-size:62px;line-height:1.05;letter-spacing:-3px;font-weight:600;background:linear-gradient(100deg,#87eeff,#8fa6ff 55%,#c6a0ff);background-clip:text;-webkit-background-clip:text;color:transparent;padding-right:6px;width:fit-content}
+.saved .what{font-size:17px;max-width:32ch;margin:6px 0 18px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:44px;max-width:300px}
+.bars i{flex:1;background:#8fa6ff40;border-radius:2px;min-height:2px}
+.bars i:last-child{background:var(--cyan)}
+.soft{color:var(--soft)}.faint{color:var(--faint)}
+.saved .soft{margin-top:14px}
+details summary{cursor:pointer;color:var(--cyan);list-style:none;margin-top:10px;width:fit-content}
+details summary::-webkit-details-marker{display:none}
+details p{color:var(--soft);max-width:46ch;margin-top:6px;font-size:14px}
+h2{font-size:17px;font-weight:600;letter-spacing:-.2px}
+.people{display:grid;gap:14px;margin-top:12px}
+.person{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
+.person p{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.seal{display:block;width:40px;height:40px;border-radius:9px;background:var(--deep);border:1px solid var(--line)}
+.seal.small{width:28px;height:28px;border-radius:7px}
+
+.hits{display:grid;gap:2px;margin:6px -12px 0}
+.hit{display:block;width:100%;padding:9px 12px;border-radius:12px;border:1px solid transparent}
+.hit:hover,.hit:focus-visible{background:#111c38e0;border-color:var(--line)}
+.hit b{display:block;font-weight:600;overflow-wrap:anywhere}
+.hit .path{color:var(--cyan);font-size:13px;overflow-wrap:anywhere}
+.hit .doc{color:var(--pink)}
+.hit .say{color:var(--soft);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.glass{background:#080d1eda;border:1px solid var(--line);border-radius:16px;padding:18px}
+.back{color:var(--cyan);margin-bottom:12px}
+.file h1{font-size:23px;letter-spacing:-.6px;line-height:1.2;overflow-wrap:anywhere}
+.file .where{color:var(--faint);font-size:13px;overflow-wrap:anywhere;margin:4px 0 10px}
+.tabs{display:flex;gap:18px;margin:16px 0 8px;border-bottom:1px solid var(--line)}
+.tabs button{padding:8px 0;color:var(--soft);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--text);border-color:var(--cyan)}
+.row{display:grid;grid-template-columns:1fr auto;gap:12px;width:100%;padding:6px 8px;border-radius:8px;font-size:14px}
+.row:hover{background:#15214280}
+.row span:first-child{overflow-wrap:anywhere}
+.row .faint{font-size:13px;font-variant-numeric:tabular-nums}
+pre{margin:0;font:13px/1.6 "Cascadia Mono",Consolas,Menlo,monospace;overflow:auto;tab-size:4}
+pre i{display:inline-block;width:4.2em;color:#55648c;font-style:normal;user-select:none}
+pre .c{color:#8b9ac0}
+.alert{border-left:2px solid var(--warn);padding:2px 0 2px 12px;margin:10px 0;font-size:14px}
+
+.right{position:fixed;right:28px;top:80px;width:268px;max-height:calc(100vh - 190px);z-index:2;display:flex;flex-direction:column;gap:12px}
+.feed{display:grid;gap:12px}
+.ask{display:grid;grid-template-columns:28px 1fr;gap:10px;width:100%;font-size:14px;line-height:1.35}
+.ask:hover b{color:var(--cyan)}
+.ask b{font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ask small{font-size:13px;color:var(--faint)}
+@media (prefers-reduced-motion:no-preference){.ask.new{animation:come .5s ease-out}}
+@keyframes come{from{opacity:0;transform:translateY(-10px)}}
+.tools{position:fixed;right:28px;bottom:26px;display:flex;gap:6px;z-index:3;align-items:center}
+.pill{border:1px solid #ffffff2b;background:#0b1120e0;border-radius:22px;padding:9px 15px;color:var(--soft);font-size:14px;white-space:nowrap}
+.pill:hover{color:var(--cyan)}
+.pill[aria-pressed=true]{color:#c6f6ff;border-color:#75dffe88;background:#152845}
+.labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.labels span{position:absolute;left:0;top:0;font-size:13px;color:#d6e2ff;text-shadow:0 0 6px var(--night),0 0 12px var(--night),0 0 2px var(--night);white-space:nowrap;will-change:transform}
+.labels .tip{background:#0b1226f2;border:1px solid #75dffe66;border-radius:9px;padding:5px 10px;z-index:2;text-shadow:none;color:var(--text)}
+
+/* the other pages */
+.page{position:fixed;inset:64px 0 0;overflow:auto;z-index:4;padding:30px 28px 70px;scrollbar-width:thin;scrollbar-color:#33426e transparent}
+.page>div{width:min(100%,980px);margin:0 auto}
+.page h1{font-size:46px;letter-spacing:-2px;line-height:1.05;font-weight:600}
+.page .lead{color:var(--soft);font-size:17px;max-width:60ch;margin:12px 0 34px}
+.page section{margin-bottom:46px}
+.page section>h2{font-size:22px;letter-spacing:-.6px;margin-bottom:4px}
+.item{display:grid;grid-template-columns:40px 1fr auto;gap:16px;padding:18px 0;border-top:1px solid var(--line);align-items:start}
+.item:first-of-type{border-top:0}
+.item p{color:var(--soft);overflow-wrap:anywhere}
+.item .side{color:var(--faint);font-size:14px;text-align:right;white-space:nowrap}
+.check{grid-template-columns:150px 1fr auto}
+.verdict{font-weight:600}
+.verdict.ok{color:var(--ok)}.verdict.warn{color:var(--warn)}.verdict.bad{color:var(--bad)}.verdict.none{color:var(--faint)}
+.item code{font:13px/1.6 "Cascadia Mono",Consolas,Menlo,monospace;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;display:block;margin-top:6px}
+.set{display:grid;grid-template-columns:1fr auto;gap:8px 28px;padding:18px 0;border-top:1px solid var(--line);align-items:center}
+.set p{color:var(--soft);font-size:14px;max-width:62ch;overflow-wrap:anywhere}
+.set .do{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.walk{padding-left:18px;position:relative}.walk:before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:var(--w);border-radius:4px;background:linear-gradient(var(--cyan),var(--violet))}.to{color:var(--cyan)}.chip b{color:var(--text);font-weight:600}
+.switch{width:50px;height:28px;border-radius:16px;background:#26314f;position:relative;transition:background .2s;flex:none}
+.switch:after{content:"";position:absolute;width:20px;height:20px;left:4px;top:4px;border-radius:50%;background:#dfe7ff;transition:transform .2s}
+.switch[aria-checked=true]{background:linear-gradient(100deg,#5fcdf0,#8b8dff)}
+.switch[aria-checked=true]:after{transform:translateX(22px)}
+select,.field{height:40px;padding:0 12px;border-radius:10px;border:1px solid #8fa6ff45;background:#0b1226}
+select option{background:#0b1226}
+.form{display:grid;grid-template-columns:2fr 1fr auto auto;gap:10px;padding:18px 0;border-top:1px solid var(--line);align-items:center}
+.form label{display:flex;gap:8px;align-items:center;color:var(--soft);font-size:14px}
+.main{background:linear-gradient(115deg,#abf5ff,#aac2ff);color:#0a1122;border-radius:22px;padding:10px 18px;font-weight:600}
+.main:hover{filter:brightness(1.1)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px}
+.chip{border:1px solid var(--line);border-radius:18px;padding:5px 12px;font-size:14px;color:var(--soft)}
+.chip button{color:var(--faint);margin-left:8px}.chip button:hover{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#182544;border:1px solid #8fa6ff66;border-radius:12px;padding:12px 18px;z-index:9;max-width:min(560px,90vw)}
+.toast.bad{border-color:var(--bad)}
+.empty{color:var(--soft);padding:16px 0;max-width:56ch}
+@media (max-width:1080px){.right{display:none}}
+@media (max-width:760px){
+ canvas{opacity:.5}
+ header{padding:0 16px;gap:12px;overflow-x:auto}.brand span,.state{display:none}nav button{padding:8px 10px}
+ .left,.wide .left{left:16px;right:16px;width:auto;top:72px;bottom:80px}.saved .number{font-size:46px}
+ .tools{left:16px;right:16px;bottom:16px;overflow-x:auto}.page{padding:20px 16px 60px}.page h1{font-size:36px}
+ .item{grid-template-columns:40px 1fr}.check,.form,.set{grid-template-columns:1fr}.item .side{text-align:left;grid-column:1/-1}.set .do{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="field" tabindex="0"></canvas>
+<div class="labels" id="labels" aria-hidden="true"></div>
+<header>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path stroke="#83eaff" stroke-width="5" d="M4 29V6l20 23"/><path stroke="#a293ff" stroke-width="5" d="M30 5v23L10 5"/></svg>Dubsar <span id="project"></span></div>
+  <nav id="nav"></nav>
+  <div class="state" id="state" role="status"><i></i><span></span></div>
+</header>
+<div id="mapview">
+  <div class="left">
+    <div class="search"><input id="q" type="search" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>
+    <div class="scroll" id="panel"></div>
+  </div>
+  <div class="right"><h2 id="feedtitle"></h2><div class="feed scroll" id="feed"></div></div>
+  <div class="tools" id="tools"></div>
+</div>
+<div class="page" id="page" hidden></div>
+<div class="toast" id="toast" role="alert" hidden></div>
+<script>
+'use strict';
+// ---------- words ----------
+const WORDS = {
+en: {
+  map:'Map', myelin:'Myelin', agents:'Agents', checks:'Checks', settings:'Settings',
+  search:'What are you looking for?', back:'Back', fresh:'up to date', busy:'reading the code more closely', lost:'connection lost',
+  lostlong:'This window lost its connection. Close it and run “dubsar ui” again.',
+  saved:'tokens your agents did not have to read today', savedzero:'Nothing counted yet today. The counter moves when an agent asks for one function instead of opening a whole file.',
+  how:'How is this counted?', howlong:'When Dubsar prints one function, the agent does not have to open the whole file. The size of that file minus the size of the answer is what was saved. A file counts once per agent and hour, never for more than 25,000 tokens, and four bytes count as one token. Searches save reading too, but that cannot be measured, so it is not included.',
+  alltime:'{n} in the last 90 days', questions:'{n} questions today, half of them answered within {ms}', noquestions:'No questions yet today.',
+  working:'Working right now', nobody:'No agent has said what it is working on.', latest:'Latest questions', nofeed:'Questions from your agents appear here, and the files they touch light up on the map.',
+  nohits:'Nothing found. Try a word that appears in the code, a comment or a commit message.', hits:'{n} results in {ms}',
+  parts:'Contents', usedby:'Used by', uses:'Uses', exact:'Links are exact.', byname:'Links are matched by name and may be incomplete.', changed:'changed {t}', nolinks:'No links known.', copy:'Copy path', copied:'Path copied', tokens:'about {n} tokens',
+  area:'By place', recent:'Recently changed', asked:'Most asked', walked:'Learned paths', still:'Pause', move:'Move', files:'{n} files',
+  agentsh:'Who is at work', agentslead:'Every agent has its own seal, the way a scribe signed a tablet. What they say here is told to anyone who opens the same files.',
+  doing:'Working on', quiet:'Probably finished: the files have not changed for a while', tried:'What did not work', triedlead:'Written down so that nobody tries it again.', notried:'No dead ends written down.', day:'Asked in the last 24 hours', q:'{n} questions', noname:'No name given', noagents:'Nobody has asked anything in the last 24 hours.',
+  myelinh:'What asking has taught', myelinlead:'In a brain, the paths used most get a thicker coat of myelin and carry signals faster. Here a question that led to a file leads there faster the next time, for every agent.',
+  mwords:'Words', mwordslead:'What agents call it, and what this project calls it.', nowords:'No words yet. When an answer is weak, Dubsar asks the agent what its words are called here.', mpaths:'Paths', mpathslead:'Questions, and the file they led to.', nopaths:'No paths yet. They form when an agent asks something and then opens a file.', walks:'walked {n}×', ledhere:'Learned: questions like this led here {n}×', forget:'Forget', learnedline:'Myelin has learned {w} words and {p} paths',
+  checksh:'What is proven', checkslead:'Each check remembers the exact code it ran on. When the code changes, the proof no longer counts.',
+  holds:'Still holds', stale:'Out of date', unknown:'Cannot tell', nothing:'Proves nothing', failed:'Failed', report:'Only reported', seconds:'{n} s', nochecks:'Nothing recorded yet. Agents record a check with: dubsar record -- cargo test', since:'Changed since: {f}', disturbed:'Files changed while it ran.',
+  settingsh:'Settings', settingslead:'Changes are written to your configuration file. Your comments stay, and the previous version is kept next to it.',
+  connecth:'Connect your AI', connectl:'One click writes Dubsar into the settings of the program. Restart it afterwards. It then uses this project’s index in every folder.',
+  p_claude:'Anthropic’s coding agent in the terminal, the desktop app and editors.', 'p_claude-desktop':'The Claude chat app on this computer.', p_codex:'OpenAI’s GPT coding agent in the terminal, its app and editors.',
+  connect:'Connect', disconnect:'Disconnect', reconnect:'Use this project', connected:'Connected', notyet:'Not connected', elsewhere:'Connected to something else: {n}', absent:'Not installed on this computer', connecting:'Connecting…', connectdone:'Connected. Restart {p} to use it.', disconnectdone:'Disconnected. Restart {p}.',
+  otherai:'Another program', otherail:'Any program that supports MCP can use Dubsar. Paste this into its settings. ChatGPT in the browser cannot reach programs on your computer; use Codex for GPT.', copysettings:'Copy settings', settingscopied:'Settings copied',
+  other:'Another project', otherl:'Opens the folder you choose in a window of its own. If Dubsar does not know it yet, it writes a dubsar.toml there.', choose:'Choose folder',
+  updates:'Updates', updatesl:'This is version {v}. Dubsar asks GitHub for a newer one only when you click, or once a day if you switch it on.', updateauto:'Install by itself', updatenow:'Update now', updating:'Looking…', newest:'You have the newest version.', updated:'Version {v} is installed. Close this window and open it again.',
+  window:'This window', lang:'Language', motion:'Movement', motionl:'The map turns slowly and signals run along the links. Without it the graphics card rests.', names:'Names on the map', namesl:'Labels for the largest parts of the project.',
+  speed:'Fast answers', speedl:'A small background process keeps the index open. It answers in milliseconds and ends after half an hour without questions.',
+  projects:'Exact links', projectsl:'A language analyzer reads these projects so that methods with the same name are not mixed up. It runs at the lowest priority.', off:'Only when I ask', every:'At most every {n}', minutes:'{n} min', hours:'{n} h', now:'Read now', started:'Started. This takes a few minutes in the background.', lastread:'last read {t}', never:'never read',
+  folders:'What Dubsar knows', foldersl:'These directories are in the index. Removing one here does not touch its files.', fromgit:'part of the git project', missing:'not found on disk', remove:'Remove', sure:'Remove from the index?', yes:'Remove', no:'Keep', add:'Add', addpath:'Full path of a directory', addname:'Short name', docsonly:'Documents only',
+  skip:'Never read', skipl:'Directories with these names are left out everywhere. A star at the end stands for anything.', skipadd:'Directory name', done:'Saved',
+  about:'About this index', aboutl:'{size} on disk, {exact} files with exact links. The analyzer worked {min} minutes in the last 24 hours. Version {v}.',
+  v_ask:'asked', v_show:'opened', v_uses:'looked for uses', v_impact:'checked the impact', v_grep:'searched the text', v_doing:'started', v_tried:'gave up on', v_done:'finished', v_notes:'read the notes', v_learned:'looked at what was learned', v_forget:'unlearned', v_proof:'looked at the checks', v_report:'reported',
+  canvas:'Map of all files. Drag to turn, scroll to zoom, click a point to open the file.'
+},
+tr: {
+  map:'Harita', myelin:'Myelin', agents:'Ajanlar', checks:'Sınamalar', settings:'Ayarlar',
+  search:'Ne arıyorsun?', back:'Geri', fresh:'güncel', busy:'kodu daha yakından okuyor', lost:'bağlantı koptu',
+  lostlong:'Bu pencerenin bağlantısı koptu. Kapatıp Dubsar’ı yeniden aç.',
+  saved:'token bugün boşuna okunmadı', savedzero:'Bugün henüz sayılan bir şey yok. Bir ajan bütün dosyayı açmak yerine tek bir işlevi isteyince sayaç ilerler.',
+  how:'Nasıl sayılıyor?', howlong:'Dubsar tek bir işlevi gösterince ajan bütün dosyayı açmak zorunda kalmaz. Dosyanın boyundan cevabın boyu çıkarılır; kalan, tasarruftur. Bir dosya ajan başına saatte bir kez sayılır, 25.000 tokenden fazla sayılmaz; dört bayt bir token kabul edilir. Aramalar da okumayı azaltır ama bu ölçülemediği için sayıya katılmaz.',
+  alltime:'Son 90 günde {n}', questions:'Bugün {n} soru, yarısı {ms} içinde cevaplandı', noquestions:'Bugün henüz soru yok.',
+  working:'Şu an çalışanlar', nobody:'Hiçbir ajan ne üzerinde çalıştığını yazmadı.', latest:'Son sorular', nofeed:'Ajanların soruları burada görünür, dokundukları dosyalar haritada yanar.',
+  nohits:'Bir şey bulunamadı. Kodda, açıklamalarda ya da kayıt notlarında geçen bir kelime dene.', hits:'{ms} içinde {n} sonuç',
+  parts:'İçindekiler', usedby:'Kullananlar', uses:'Kullandıkları', exact:'Bağlantılar kesin.', byname:'Bağlantılar ad eşleşmesiyle bulundu, eksik olabilir.', changed:'{t} değişti', nolinks:'Bilinen bağlantı yok.', copy:'Yolu kopyala', copied:'Yol kopyalandı', tokens:'yaklaşık {n} token',
+  area:'Yerine göre', recent:'Son değişenler', asked:'En çok sorulanlar', walked:'Öğrenilen yollar', still:'Durdur', move:'Hareket', files:'{n} dosya',
+  agentsh:'Kim ne yapıyor', agentslead:'Her ajanın kendi mührü var; eski kâtipler de tabletlerini böyle imzalardı. Buraya yazdıkları, aynı dosyaları açan herkese söylenir.',
+  doing:'Üzerinde çalışılanlar', quiet:'Büyük ihtimalle bitti: dosyaları bir süredir değişmedi', tried:'Denenip olmayanlar', triedlead:'Kimse bir daha denemesin diye yazıldı.', notried:'Yazılmış bir çıkmaz yok.', day:'Son 24 saatte soranlar', q:'{n} soru', noname:'Adını vermemiş', noagents:'Son 24 saatte kimse bir şey sormadı.',
+  myelinh:'Sorulardan öğrenilenler', myelinlead:'Beyinde çok kullanılan yolların miyelin kılıfı kalınlaşır, sinyal daha hızlı geçer. Burada da bir soru hangi dosyaya götürdüyse, bir dahaki sefere her ajanı oraya daha çabuk götürür.',
+  mwords:'Kelimeler', mwordslead:'Ajanların ne dediği ve bu projede ona ne dendiği.', nowords:'Henüz kelime yok. Cevap zayıf olunca Dubsar, ajana kelimelerinin burada ne anlama geldiğini sorar.', mpaths:'Yollar', mpathslead:'Sorular ve götürdükleri dosya.', nopaths:'Henüz yol yok. Bir ajan soru sorup ardından bir dosya açınca oluşur.', walks:'{n} kez geçildi', ledhere:'Öğrenilmiş: buna benzer sorularda buraya {n} kez gidildi', forget:'Unut', learnedline:'Myelin {w} kelime ve {p} yol öğrendi',
+  checksh:'Neler kanıtlı', checkslead:'Her sınama hangi kodda koştuğunu tam olarak hatırlar. Kod değişince kanıt geçerliliğini yitirir.',
+  holds:'Hâlâ geçerli', stale:'Bayatladı', unknown:'Bilinemiyor', nothing:'Kanıt sayılmaz', failed:'Başarısız', report:'Yalnız bildirildi', seconds:'{n} sn', nochecks:'Henüz kayıt yok. Ajanlar bir sınamayı şöyle kaydeder: dubsar record -- cargo test', since:'O günden beri değişen: {f}', disturbed:'Koşarken dosyalar değişti.',
+  settingsh:'Ayarlar', settingslead:'Değişiklikler ayar dosyana yazılır. Dosyadaki notların durur, önceki hâli yanında saklanır.',
+  connecth:'Yapay zekânı bağla', connectl:'Tek tıkla Dubsar o programın ayarlarına yazılır. Sonra programı yeniden aç. Her klasörde bu projenin dizinini kullanır.',
+  p_claude:'Anthropic’in kod ajanı: terminal, masaüstü uygulaması ve editörler.', 'p_claude-desktop':'Bu bilgisayardaki Claude sohbet uygulaması.', p_codex:'OpenAI’ın GPT kod ajanı: terminal, kendi uygulaması ve editörler.',
+  connect:'Bağla', disconnect:'Bağlantıyı kes', reconnect:'Bu projeyi kullan', connected:'Bağlı', notyet:'Bağlı değil', elsewhere:'Başka bir şeye bağlı: {n}', absent:'Bu bilgisayarda kurulu değil', connecting:'Bağlanıyor…', connectdone:'Bağlandı. Kullanmak için {p} programını yeniden aç.', disconnectdone:'Bağlantı kesildi. {p} programını yeniden aç.',
+  otherai:'Başka bir program', otherail:'MCP destekleyen her program Dubsar’ı kullanabilir. Bunu ayarlarına yapıştır. Tarayıcıdaki ChatGPT bilgisayarındaki programlara ulaşamaz; GPT için Codex’i kullan.', copysettings:'Ayarı kopyala', settingscopied:'Ayar kopyalandı',
+  other:'Başka bir proje', otherl:'Seçtiğin klasörü ayrı bir pencerede açar. Dubsar onu daha tanımıyorsa içine bir dubsar.toml yazar.', choose:'Klasör seç',
+  updates:'Güncelleme', updatesl:'Bu sürüm {v}. Dubsar yenisini GitHub’a yalnız sen tıklayınca ya da bunu açarsan günde bir kez sorar.', updateauto:'Kendiliğinden kur', updatenow:'Şimdi güncelle', updating:'Bakılıyor…', newest:'En yeni sürüm sende.', updated:'Sürüm {v} kuruldu. Bu pencereyi kapatıp yeniden aç.',
+  window:'Bu pencere', lang:'Dil', motion:'Hareket', motionl:'Harita yavaşça döner, bağlantılarda sinyaller akar. Kapalıyken ekran kartı dinlenir.', names:'Haritadaki adlar', namesl:'Projenin en büyük parçalarının adları.',
+  speed:'Hızlı cevap', speedl:'Küçük bir arka plan programı dizini açık tutar. Milisaniyeler içinde cevap verir, yarım saat soru gelmezse kendini kapatır.',
+  projects:'Kesin bağlantılar', projectsl:'Bir dil çözümleyicisi bu projeleri okur; böylece aynı adlı işlevler karışmaz. En düşük öncelikle çalışır.', off:'Yalnız ben isteyince', every:'En çok {n} arayla', minutes:'{n} dakika', hours:'{n} saat', now:'Şimdi oku', started:'Başladı. Arka planda birkaç dakika sürer.', lastread:'son okuma {t}', never:'hiç okunmadı',
+  folders:'Dubsar’ın bildikleri', foldersl:'Bu klasörler dizinde. Buradan çıkarmak dosyalarına dokunmaz.', fromgit:'git projesinin parçası', missing:'diskte bulunamadı', remove:'Çıkar', sure:'Dizinden çıkarılsın mı?', yes:'Çıkar', no:'Kalsın', add:'Ekle', addpath:'Klasörün tam yolu', addname:'Kısa ad', docsonly:'Yalnız belgeler',
+  skip:'Hiç okunmayanlar', skipl:'Bu adları taşıyan klasörler her yerde atlanır. Sondaki yıldız “herhangi bir şey” demektir.', skipadd:'Klasör adı', done:'Kaydedildi',
+  about:'Dizin hakkında', aboutl:'Diskte {size}, kesin bağlantılı {exact} dosya. Çözümleyici son 24 saatte {min} dakika çalıştı. Sürüm {v}.',
+  v_ask:'sordu', v_show:'açtı', v_uses:'kullananları aradı', v_impact:'etkisine baktı', v_grep:'metinde aradı', v_doing:'işe başladı', v_tried:'denedi, olmadı', v_done:'bitirdi', v_notes:'notlara baktı', v_learned:'öğrenilenlere baktı', v_forget:'unutturdu', v_proof:'sınamalara baktı', v_report:'bildirdi',
+  canvas:'Bütün dosyaların haritası. Sürükleyince döner, tekerlekle yaklaşır, noktaya tıklayınca dosya açılır.'
+}};
+const store = {get(k, d){try{const v=localStorage.getItem('dubsar.'+k);return v===null?d:JSON.parse(v)}catch{return d}}, set(k,v){try{localStorage.setItem('dubsar.'+k,JSON.stringify(v))}catch{}}};
+let lang = store.get('lang', 'en');
+const t = (k, v={}) => WORDS[lang][k].replace(/\{(\w+)\}/g, (_, n) => v[n]);
+const num = n => new Intl.NumberFormat(lang).format(n);
+const short = n => Math.abs(n) < 10000 ? num(n) : new Intl.NumberFormat(lang,{notation:'compact',maximumFractionDigits:1}).format(n);
+const took = us => us < 1000 ? '1 ms' : us < 1e6 ? num(Math.round(us/1000))+' ms' : num(Math.round(us/1e5)/10)+' '+(lang==='tr'?'sn':'s');
+const bytes = b => num(Math.round(b/1e6))+' MB';
+function ago(time){
+  const s = time - Date.now()/1000, f = new Intl.RelativeTimeFormat(lang,{numeric:'auto'}), a = Math.abs(s);
+  return a < 60 ? f.format(0,'second') : a < 5400 ? f.format(Math.round(s/60),'minute') : a < 129600 ? f.format(Math.round(s/3600),'hour') : f.format(Math.round(s/86400),'day');
+}
+
+// ---------- small helpers ----------
+const $ = id => document.getElementById(id);
+function el(tag, props={}, ...children){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on')) e[k] = v; else if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...children.flat(3).filter(c => c !== null && c !== undefined && c !== false));
+  return e;
+}
+const key = location.hash.slice(1);
+async function api(path, body){
+  const r = await fetch('/api/'+path, {method: body ? 'POST' : 'GET', headers:{'X-Dubsar-Key':key}, body: body && JSON.stringify(body)});
+  const v = r.headers.get('content-type')?.startsWith('application/json') ? await r.json() : {};
+  if (!r.ok) throw new Error(v.error || r.status);
+  return v;
+}
+let toastTimer;
+function toast(text, bad=false){
+  const e = $('toast'); e.textContent = text; e.classList.toggle('bad', bad); e.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => e.hidden = true, bad ? 7000 : 3000);
+}
+const guard = f => async (...a) => { try { await f(...a) } catch (e) { console.error(e); toast(e.message, true) } };
+function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function randomOf(seed){let s=seed||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+
+/** A cuneiform seal, always the same for the same name: wedges pressed into a small tablet. */
+function seal(name, small){
+  const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg'), r=randomOf(hash(name||'?'));
+  svg.setAttribute('viewBox','0 0 40 40'); svg.setAttribute('class','seal'+(small?' small':'')); svg.setAttribute('aria-hidden','true');
+  const tones=['#83eaff','#8fa6ff','#a293ff','#cf99ff','#75efd6'], tone=tones[Math.floor(r()*tones.length)], places=[[9,8],[20,8],[31,8],[9,23],[20,23],[31,23]];
+  for(let i=places.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[places[i],places[j]]=[places[j],places[i]]}
+  const n=name?3+Math.floor(r()*3):0;
+  for(let i=0;i<n;i++){
+    const p=document.createElementNS(NS,'path'), kind=r(), [x,y]=places[i], turn=kind<.5?0:kind<.8?-90:-45;
+    p.setAttribute('d', kind<.92 ? 'M-4-4H4L.9.6.5 10H-.5L-.9.6Z' : 'M5-5L-3 1 5 7 1 1Z');
+    p.setAttribute('transform',`translate(${x} ${y+(turn===-90?4:0)}) rotate(${turn})`); p.setAttribute('fill', i===1?'#e9f2ff':tone); svg.append(p);
+  }
+  return svg;
+}
+const base = p => p.slice(p.lastIndexOf('/')+1);
+/** A long path keeps its beginning, which names the work tree, and its end. */
+function brief(p){const s=p.split('/');return p.length<=44||s.length<6?p:[...s.slice(0,s[0].startsWith('_')?2:1),'…',...s.slice(-2)].join('/')}
+
+// ---------- the map ----------
+const canvas=$('field'), gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power',premultipliedAlpha:true});
+const {sin,cos,PI,hypot,min,max,abs,floor,sqrt,atan2,exp}=Math;
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+let motion=store.get('motion',!still.matches), names=store.get('names',true), colour=store.get('colour','area');
+let data={groups:[],files:[],links:[]}, pos=new Float32Array(0), index=new Map(), near=[], anchors=[], tone=[];
+let w=1,h=1,dpr=1,yaw=-.35,pitch=.12,zoom=1,cx=0,cy=0,goal=null,clock=0,lastFrame=0,frame=0,selected=-1,hovered=-1,lit=new Set(),dim=0,buffers=null,burst=0;
+const VERT=`precision highp float;attribute vec3 p;attribute vec3 c;attribute vec4 a;uniform vec4 r;uniform vec4 v;uniform vec4 u;varying vec3 col;varying vec4 k;
+void main(){float z1=p.z*r.y+p.x*r.x;vec3 q=vec3(p.x*r.y-p.z*r.x,p.y*r.w-z1*r.z,z1*r.w+p.y*r.z);float f=3.65/(3.65-q.z*min(1.,1.6/u.y));
+vec2 s=vec2(v.x+q.x*v.z*f,v.y+q.y*v.z*f);gl_Position=vec4(s.x/u.z*2.-1.,1.-s.y/u.w*2.,0.,1.);float d=clamp((q.z+1.25)/2.35,0.,1.);
+float hot=exp(-max(0.,u.x-a.z)*.55)*step(a.z,u.x);col=c;k=vec4(d,hot,a.w,a.x);gl_PointSize=min(90.,(a.y*(.55+.75*d)*sqrt(u.y)+hot*9.+a.w*7.)*v.w*5.);}`;
+const POINT=`precision mediump float;varying vec3 col;varying vec4 k;uniform float dim;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
+float core=smoothstep(.24,.1,d),glow=pow(1.-d,3.)*.42;float on=max(k.z,k.y);float a=(core*(.35+.65*k.x)+glow*(.35+.65*k.x)+on*glow*1.6)*mix(1.,.16,dim*(1.-on));
+vec3 m=mix(col,vec3(.86,.95,1.),core*.6+k.y*.4);gl_FragColor=vec4(m*a,a*.35);}`;
+const LINE=`precision highp float;varying vec3 col;varying vec4 k;uniform float dim;uniform float time;uniform float gain;void main(){float e=fract(k.w),id=floor(k.w)*.0137;
+float run=step(fract(id*7.31),.07)*smoothstep(.09,0.,abs(fract(time*.22+id)-e));float a=gain*(.028+.2*k.x*k.x)*mix(1.,.12,dim*(1.-max(k.z,k.y)))+run*.75*(1.-dim)+k.y*.5+k.z*.42;
+gl_FragColor=vec4(mix(col,vec3(.8,.96,1.),run*.6+k.y*.3)*a,a*.2);}`;
+let points,lines;
+function program(vert,frag){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw new Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}
+  ['p','c','a'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);
+  return {p,u:Object.fromEntries(['r','v','u','dim','time','gain'].map(n=>[n,gl.getUniformLocation(p,n)]))};
+}
+function setup(){points=program(VERT,POINT);lines=program(VERT,LINE);buffers=null}
+
+/** Projects are neighbouring slices of the form, directories stay together, links pull their files closer. */
+function layout(){
+  const n=data.files.length;pos=new Float32Array(n*3);index=new Map(data.files.map((f,i)=>[f[0],i]));
+  const size=data.groups.map(()=>0);data.files.forEach(f=>size[f[1]]++);
+  // a part with many links needs room, or its links burn into one white stripe
+  const room=size.slice();for(const [p,q] of data.links){room[data.files[p][1]]+=.3;room[data.files[q][1]]+=.3}
+  const start=[];let sum=0;room.forEach((s,i)=>{start[i]=sum;sum+=s});
+  const at=size.map(()=>0),r=randomOf(77),place=[],member=size.map(()=>[]);
+  data.files.forEach((f,i)=>{
+    const g=f[1],m=size[g],j=at[g]++,gap=.006,x0=1-2*start[g]/sum-gap,x1=1-2*(start[g]+room[g])/sum+gap;member[g].push(i);
+    place[i]=[-(x0+(x1-x0)*(.5+(r()-.5)*(.72+.28*r()))),(j/m)*2*PI+g*2.4+(r()-.5)*.16,r()<.16?.42+.5*r():.9+.1*r()];
+  });
+  const x=new Float32Array(n),a=new Float32Array(n);place.forEach((p,i)=>{x[i]=p[0];a[i]=p[1]});
+  for(let round=0;round<14;round++)for(const [p,q] of data.links){
+    let d=a[q]-a[p];d-=2*PI*Math.round(d/(2*PI));if(abs(d)<1.1){a[p]+=d*.02;a[q]-=d*.02}
+  }
+  data.files.forEach((f,i)=>{
+    const lat=Math.acos(max(-1,min(1,x[i]))),s=sin(lat),form=.9+.085*cos(4*a[i]+3*lat)+.045*sin(7*lat+a[i])-.13*exp(-x[i]*x[i]*60)*max(0,-cos(a[i]));
+    const d=place[i][2]*form;pos[i*3]=x[i]*d*1.16;pos[i*3+1]=s*cos(a[i])*d*.94;pos[i*3+2]=s*sin(a[i])*d;
+  });
+  near=Array.from({length:n},()=>[]);data.links.forEach(([p,q],i)=>{near[p].push([q,i]);near[q].push([p,i])});
+  anchors=size.map((m,g)=>({g,m,i:member[g][floor(m*.5)]})).filter(l=>l.m>n*.012).sort((p,q)=>q.m-p.m).slice(0,9);
+  const box=$('labels');box.replaceChildren();
+  for(const l of anchors)box.append(l.e=el('span',{},data.groups[l.g].split('/').filter(s=>s!=='src'&&s!=='crates').slice(-2).join(' / ')||data.groups[l.g]));
+  box.append(el('span',{class:'tip',id:'tip',hidden:true}));
+}
+const ramp=[[.33,.94,1],[.33,.62,1],[.58,.44,1],[.84,.52,1]];
+function mix(v){const p=max(0,min(2.999,v*3)),i=floor(p),f=p-i;return ramp[i].map((c,j)=>c+(ramp[i+1][j]-c)*f)}
+function paint(){
+  const n=data.files.length,order=data.files.map((_,i)=>i).sort((a,b)=>data.files[b][3]-data.files[a][3]),rank=[];
+  order.forEach((i,place)=>rank[i]=place);// a checkout gives thousands of files the same time, so their order counts and not their age
+  const seen=colour==='walked'?6:5,most=data.files.reduce((m,f)=>max(m,f[seen]),1);
+  tone=data.files.map((f,i)=>{
+    if(colour==='area')return mix(.5+pos[i*3]*.46+pos[i*3+1]*.06);
+    const v=colour==='recent'?exp(-rank[i]/60):f[seen]?.35+.65*sqrt(f[seen]/most):0;
+    return colour==='recent'?[.12+.85*v,.17+.65*v,.36+.05*v]:colour==='walked'?[.1+.4*v,.18+.75*v,.36+.45*v]:[.13+.8*v,.2+.43*v,.42+.4*v];
+  });
+  const c=new Float32Array(n*3),a=new Float32Array(n*4);
+  data.files.forEach((f,i)=>{c.set(tone[i],i*3);a.set([0,(1.1+min(2.6,sqrt(near[i].length)*.36))*(colour==='area'?1:.7+.5*tone[i][0]),-99,0],i*4)});
+  const m=data.links.length,lp=new Float32Array(m*6),lc=new Float32Array(m*6),la=new Float32Array(m*8);
+  data.links.forEach(([p,q],i)=>{
+    lp.set(pos.subarray(p*3,p*3+3),i*6);lp.set(pos.subarray(q*3,q*3+3),i*6+3);const f=2.1/(1+sqrt(sqrt(near[p].length*near[q].length)));
+    lc.set(tone[p].map(v=>v*f),i*6);lc.set(tone[q].map(v=>v*f),i*6+3);
+    la.set([i%997,0,-99,0,i%997+.999,0,-99,0],i*8);
+  });
+  if(buffers)for(const b of buffers.all)gl.deleteBuffer(b);
+  const make=(d,dynamic)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return b};
+  const all=[make(pos),make(c),make(a,1),make(lp),make(lc),make(la,1)];
+  buffers={all,a,la,point:all.slice(0,3),line:all.slice(3)};
+  focusOn();
+}
+function upload(){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffers.all[2]);gl.bufferSubData(gl.ARRAY_BUFFER,0,buffers.a);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffers.all[5]);gl.bufferSubData(gl.ARRAY_BUFFER,0,buffers.la);
+}
+function focusOn(){
+  if(!buffers)return;const {a,la}=buffers;
+  for(let i=0;i<data.files.length;i++)a[i*4+3]=lit.has(i)?1:0;
+  for(let i=0;i<data.links.length;i++){const [p,q]=data.links[i],on=selected>=0&&(p===selected||q===selected)?1:0;la[i*8+3]=la[i*8+7]=on;if(on){a[p*4+3]=max(a[p*4+3],.55);a[q*4+3]=max(a[q*4+3],.55)}}
+  dim=lit.size?1:0;upload();draw();
+}
+/** A question reached these files: they flare up and pass it on to what they are linked with. */
+function flare(paths){
+  if(!buffers)return;const {a,la}=buffers;let any=false;
+  paths.forEach((p,order)=>{const i=index.get(p);if(i===undefined)return;any=true;a[i*4+2]=clock+order*.12;
+    for(const [q,l] of near[i].slice(0,14)){la[l*8+2]=la[l*8+6]=clock+.2+order*.12;if(a[q*4+2]<clock-1)a[q*4+2]=clock+.6+order*.12}});
+  if(any){upload();burst=performance.now()+7000;run()}
+}
+function resize(){
+  dpr=min(2,devicePixelRatio||1);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;draw();
+}
+const scaleOf=()=>min((w>760?w-(w>1080?700:420):w)*.47,h*.43);
+function centre(){
+  if(w<=760)return[w/2,h*.62];
+  const left=document.body.classList.contains('wide')?min(680,w*.6)+28:404,right=w>1080?296:0;return[(left+w-right)/2,h*.53];
+}
+function turn(x,y,z){
+  const co=cos(yaw),si=sin(yaw),cp=cos(pitch),sp=sin(pitch),z1=z*co+x*si,a=x*co-z*si,b=y*cp-z1*sp,c=z1*cp+y*sp,k=3.65/(3.65-c*min(1,1.6/zoom)),s=scaleOf()*zoom;
+  return[cx+a*s*k,cy+b*s*k,c];
+}
+function draw(){
+  if(!gl||!buffers||gl.isContextLost())return;
+  const [tx,ty]=centre();cx+=(tx-cx)*(cx?0.12:1);cy+=(ty-cy)*(cy?0.12:1);
+  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  const parts=[[lines,buffers.line,gl.LINES,data.links.length*2],[points,buffers.point,gl.POINTS,data.files.length]];
+  for(const [prog,bufs,mode,count] of parts){
+    gl.useProgram(prog.p);gl.uniform4f(prog.u.r,sin(yaw),cos(yaw),sin(pitch),cos(pitch));gl.uniform4f(prog.u.v,cx,cy,scaleOf()*zoom,dpr*min(1,scaleOf()/330+.25));gl.uniform4f(prog.u.u,clock,zoom,w,h);
+    gl.uniform1f(prog.u.dim,dim);gl.uniform1f(prog.u.time,clock);gl.uniform1f(prog.u.gain,min(1,(scaleOf()*sqrt(zoom)*sqrt(dpr)/520)**1.5));
+    [3,3,4].forEach((s,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,bufs[i]);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,0,0)});
+    gl.drawArrays(mode,0,count);
+  }
+  const taken=[];
+  for(const l of anchors){
+    const [x,y,z]=turn(pos[l.i*3]*1.14,pos[l.i*3+1]*1.14,pos[l.i*3+2]*1.14),clash=taken.some(([a,b])=>abs(a-x)<120&&abs(b-y)<20);
+    const show=names&&w>760&&!clash&&z>-.35&&!lit.size&&view==='map';if(show)taken.push([x,y]);
+    l.e.style.opacity=show?min(1,(z+.35)*1.6):0;l.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;
+  }
+  tip();
+}
+function tip(){
+  const e=$('tip');if(!e)return;const i=hovered>=0?hovered:selected;e.hidden=i<0||view!=='map';if(e.hidden)return;
+  const [x,y]=turn(pos[i*3],pos[i*3+1],pos[i*3+2]);e.textContent=base(data.files[i][0]);e.style.transform=`translate(${min(w-220,x+14)}px,${y-15}px)`;
+}
+function step(now){
+  frame=0;const d=now-lastFrame;
+  if(d>=31){
+    lastFrame=now;const s=min(.1,d/1000);clock+=s;
+    if(goal){
+      const f=1-exp(-s*5);yaw+=(goal.yaw-yaw)*f;pitch+=(goal.pitch-pitch)*f;zoom+=(goal.zoom-zoom)*f;
+      if(abs(goal.yaw-yaw)+abs(goal.pitch-pitch)+abs(goal.zoom-zoom)<.004)goal=null;
+    }else if(motion&&!drag&&hovered<0&&selected<0)yaw+=s*.045;
+    draw();
+  }
+  run();
+}
+const settled=()=>{const [x,y]=centre();return abs(x-cx)+abs(y-cy)<1};
+function run(){
+  const needed=!document.hidden&&view==='map'&&(motion||goal||performance.now()<burst||!settled());
+  if(needed&&!frame){if(performance.now()-lastFrame>200)lastFrame=performance.now()-31;frame=requestAnimationFrame(step)}
+}
+function face(i,near=1.7){
+  const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];let to=atan2(x,z);to+=2*PI*Math.round((yaw-to)/(2*PI));
+  goal={yaw:to+.18,pitch:max(-1.2,min(1.2,atan2(y,hypot(x,z)))),zoom:near};if(still.matches){({yaw,pitch,zoom}=goal);goal=null;draw()}run();
+}
+function pick(x,y){
+  let best=-1,d=196;
+  for(let i=0;i<data.files.length;i++){if(lit.size&&buffers.a[i*4+3]===0)continue;const [a,b,z]=turn(pos[i*3],pos[i*3+1],pos[i*3+2]);const e=(a-x)**2+(b-y)**2-z*30;if(e<d){d=e;best=i}}
+  return best;
+}
+let drag=null;
+canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false};goal=null;canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(hypot(dx,dy)>5)drag.moved=true;if(drag.moved){yaw=drag.yaw-dx*.006/sqrt(zoom);pitch=max(-1.4,min(1.4,drag.pitch-dy*.006/sqrt(zoom)));draw()}}
+  else if(view==='map'&&buffers){const i=pick(e.clientX,e.clientY);if(i!==hovered){hovered=i;canvas.style.cursor=i<0?'':'pointer';draw();run()}}
+};
+canvas.onpointerup=e=>{const d=drag;drag=null;if(d&&!d.moved&&buffers){const i=pick(e.clientX,e.clientY);if(i>=0)openFile(data.files[i][0]);else if(selected>=0)home()}};
+canvas.onpointerleave=()=>{if(!drag){hovered=-1;draw()}};
+canvas.addEventListener('wheel',e=>{e.preventDefault();goal=null;zoom=max(.6,min(7,zoom*exp(-e.deltaY*.0012)));draw()},{passive:false});
+canvas.onkeydown=e=>{const d={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(d){e.preventDefault();yaw+=d[0];pitch+=d[1];draw()}else if(e.key==='+'||e.key==='-'){zoom=max(.6,min(7,zoom*(e.key==='+'?1.2:.83)));draw()}};
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
+canvas.addEventListener('webglcontextrestored',()=>{setup();paint()});
+let litPaths=[];
+async function loadMap(){
+  const keep=selected>=0?data.files[selected][0]:null;
+  data=await api('map');layout();selected=keep===null?-1:index.get(keep)??-1;hovered=-1;lit=new Set(litPaths.map(p=>index.get(p)).filter(i=>i!==undefined));
+  if(gl)paint();run();
+}
+function light(paths,one){litPaths=paths;lit=new Set(paths.map(p=>index.get(p)).filter(i=>i!==undefined));selected=one!==undefined?index.get(one)??-1:-1;if(gl)focusOn()}
+
+// ---------- left side of the map ----------
+let view='map', live=null, notes=[], learned=null, hits=null, open=null;
+function home(){hits=null;open=null;$('q').value='';light([]);goal={yaw,pitch:.12,zoom:1};document.body.classList.remove('wide');renderPanel();run()}
+function person(n){return el('div',{class:'person'},seal(n.agent),el('div',{},el('b',{},n.agent||t('noname')),el('p',{},n.text)))}
+function renderPanel(){
+  const box=$('panel'), top=box.scrollTop;box.className='scroll';
+  if(open)return renderFile(box);
+  if(hits){
+    const list=el('div',{class:'hits'},hits.hits.map(x=>el('button',{class:'hit',onclick:()=>openFile(x.path,x.line)},
+      el('b',{},x.name||base(x.path)),el('span',{class:'path'+(x.doc?' doc':''),title:x.path},brief(x.path)+':'+x.line),x.summary?el('span',{class:'say'},x.summary):null,x.walks?el('span',{class:'say'},t('ledhere',{n:num(x.walks)})):null)));
+    box.classList.add('glass');
+    box.replaceChildren(el('p',{class:'faint'},hits.hits.length?t('hits',{n:num(hits.hits.length),ms:took(hits.us)}):t('nohits')),list);return;
+  }
+  if(!live){box.replaceChildren();return}
+  const d=live.today, most=max(1,...live.days), doing=notes.filter(n=>n.kind==='doing'&&!n.quiet);
+  const saved=d.saved_tokens>0?[el('p',{class:'number',title:num(d.saved_tokens)},short(d.saved_tokens)),el('p',{class:'what'},t('saved'))]:[el('p',{class:'what'},t('savedzero'))];
+  const wasOpen=box.querySelector('details')?.open;
+  box.replaceChildren(el('div',{class:'saved'},saved,
+    live.days.some(x=>x>0)?el('div',{class:'bars',role:'img','aria-label':t('alltime',{n:short(live.all.saved_tokens)})},live.days.map(v=>el('i',{title:num(v),style:`height:${max(2,44*max(0,v)/most)}px`}))):null,
+    el('p',{class:'soft'},d.questions?t('questions',{n:num(d.questions),ms:took(d.median_us)}):t('noquestions')),
+    live.all.saved_tokens>d.saved_tokens?el('p',{class:'faint'},t('alltime',{n:short(live.all.saved_tokens)})):null,
+    learned&&learned.word_count+learned.path_count>0?el('p',{class:'soft'},el('button',{class:'to',onclick:()=>go('myelin')},t('learnedline',{w:num(learned.word_count),p:num(learned.path_count)}))):null,
+    el('details',{open:wasOpen},el('summary',{},t('how')),el('p',{},t('howlong')))),
+    el('h2',{style:'margin-top:34px'},t('working')),
+    doing.length?el('div',{class:'people'},doing.map(person)):el('p',{class:'soft',style:'margin-top:8px'},t('nobody')));
+  box.scrollTop=top;
+}
+let searchTimer,searchNo=0;
+$('q').oninput=()=>{clearTimeout(searchTimer);const q=$('q').value.trim();if(!q){home();return}
+  searchTimer=setTimeout(guard(async()=>{const no=++searchNo,r=await api('find?q='+encodeURIComponent(q));if(no!==searchNo||$('q').value.trim()!==q)return;open=null;hits=r;document.body.classList.remove('wide');light(r.hits.map(x=>x.path));goal={yaw,pitch:.12,zoom:1};renderPanel();run()}),160)};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&hits?.hits.length){const x=hits.hits[0];openFile(x.path,x.line)}else if(e.key==='ArrowDown'){document.querySelector('.hit')?.focus();e.preventDefault()}};
+$('panel').onkeydown=e=>{const s={ArrowDown:'nextElementSibling',ArrowUp:'previousElementSibling'}[e.key],a=document.activeElement;if(s&&a.classList.contains('hit')){(a[s]||(e.key==='ArrowUp'?$('q'):a)).focus();e.preventDefault()}};
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();go('map');$('q').focus()}
+  else if(e.key==='Escape'){if(view!=='map')go('map');else if(open)back();else home()}
+});
+const openFile=guard(async(path,line)=>{
+  go('map');const f=await api('file?path='+encodeURIComponent(path));
+  open={f,tab:'parts',code:null};document.body.classList.remove('wide');light([path],path);const i=index.get(path);if(i!==undefined)face(i);
+  const part=line>1?f.parts.find(p=>p.line===line):null;if(part)await openCode(part.line);
+  renderPanel();$('panel').scrollTop=0;run();
+});
+async function openCode(line){open.code=await api(`code?path=${encodeURIComponent(open.f.path)}&line=${line}`);document.body.classList.add('wide')}
+function back(){
+  if(open.code){open.code=null;document.body.classList.remove('wide')}
+  else{open=null;if(!hits)return home();light(hits.hits.map(x=>x.path));goal={yaw,pitch:.12,zoom:1}}
+  renderPanel();run();
+}
+function renderFile(box){
+  const {f,tab,code}=open;box.className='scroll glass file';
+  const head=[el('button',{class:'back',onclick:back},'‹ '+t('back')),el('h1',{},code?.name||base(f.path)),el('p',{class:'where'},code?`${f.path}:${code.first}–${code.last}`:f.path)];
+  if(code){
+    const inset=min(...code.lines.filter(l=>l.trim()).map(l=>l.search(/\S/)),40);
+    const lines=code.lines.map(l=>l.slice(inset)).map((l,i)=>el('span',{class:/^\s*(\/\/|#(?!\[)|\*|\/\*)/.test(l)?'c':null},el('i',{},String(code.first+i)),l+'\n'));
+    box.replaceChildren(...head,el('pre',{tabindex:0},lines));return;
+  }
+  const lists={parts:f.parts,usedby:f.used_by,uses:f.uses};
+  const choice=id=>el('button',{role:'tab','aria-selected':String(tab===id),onclick:()=>{open.tab=id;renderPanel()}},`${t(id)} ${num(lists[id].length)}`);
+  const rows=tab==='parts'?f.parts.map(p=>el('button',{class:'row',onclick:guard(async()=>{await openCode(p.line);renderPanel();$('panel').scrollTop=0;run()})},el('span',{title:p.summary},p.name||p.summary||'—'),el('span',{class:'faint'},p.first)))
+    :lists[tab].map(([n,p])=>el('button',{class:'row',onclick:()=>openFile(p)},el('span',{title:p},base(p)),el('span',{class:'faint'},num(n))));
+  box.replaceChildren(...head,
+    el('p',{class:'soft'},`${t('tokens',{n:short(Math.round(f.size/4))})}, ${t('changed',{t:ago(f.time)})}`),
+    ...f.notes.filter(n=>!n.quiet).map(n=>el('div',{class:'alert'},el('b',{},n.agent),` ${t('v_'+n.kind)}: ${n.text}`)),
+    el('button',{class:'pill',style:'margin-top:12px',onclick:guard(async()=>{await navigator.clipboard.writeText(f.full);toast(t('copied'))})},t('copy')),
+    el('div',{class:'tabs',role:'tablist'},['parts','usedby','uses'].map(choice)),
+    ...(tab!=='parts'?[el('p',{class:'faint',style:'margin-bottom:6px'},rows.length?t(f.exact?'exact':'byname'):t('nolinks'))]:[]),...rows);
+}
+
+// ---------- live ----------
+let after=0, feed=[], lastFiles=0, lastMap=0, wasBusy=false, lost=false, polls=0;
+function renderFeed(fresh=0){
+  $('feedtitle').textContent=t('latest');
+  $('feed').replaceChildren(...(feed.length?feed.slice(0,14).map((e,i)=>el('button',{class:'ask'+(i<fresh?' new':''),onclick:()=>e.paths.length&&openFile(e.paths[0])},
+    seal(e.agent,true),el('span',{},el('b',{},e.subject||t('v_'+e.command)),el('small',{},`${e.agent||t('noname')} ${t('v_'+e.command)}, ${took(e.us)}`)))):[el('p',{class:'soft'},t('nofeed'))]));
+}
+function renderState(){
+  const s=$('state'),busy=live?.analyzing;s.className='state'+(lost?' lost':busy?' busy':'');s.lastElementChild.textContent=lost?t('lost'):live?`${t('files',{n:num(live.files)})}, ${busy?t('busy'):t('fresh')}`:'';
+}
+async function poll(){
+  try{
+    const r=await api(`live?after=${after}&shift=${-new Date().getTimezoneOffset()*60}`),first=!live;live=r;
+    const changed=r.events.length>0;
+    if(changed){after=r.newest;feed=[...r.events.slice().reverse(),...feed].filter((e,i,l)=>!i||['agent','command','subject'].some(k=>e[k]!==l[i-1][k])).slice(0,40);renderFeed(first?0:r.events.length);if(!first)r.events.slice(-6).forEach(e=>flare(e.paths))}
+    if(first||changed||polls%8===0){notes=(await api('agents')).notes;learned=await api('learned');if(!open&&!hits&&view==='map')renderPanel()}
+    if(first)lastFiles=r.files;
+    else if((lastFiles!==r.files||wasBusy&&!r.analyzing)&&Date.now()-lastMap>30000){lastMap=Date.now();lastFiles=r.files;await loadMap()}
+    wasBusy=r.analyzing;lost=false;polls++;
+  }catch(e){if(!lost&&live)toast(t('lostlong'),true);lost=true}
+  renderState();setTimeout(poll,document.hidden?45000:lost?5000:1500);
+}
+
+// ---------- the other pages ----------
+const PAGES={
+  async myelin(box){
+    function show(r){
+      box.replaceChildren(el('h1',{},t('myelinh')),el('p',{class:'lead'},t('myelinlead')),
+        el('section',{},el('h2',{},t('mwords')),el('p',{class:'soft'},t('mwordslead')),r.words.length?el('div',{class:'chips'},r.words.map(w=>el('span',{class:'chip'},el('b',{},w.word),' = '+w.means,
+          el('button',{'aria-label':`${t('forget')}: ${w.word}`,title:t('forget'),onclick:guard(async()=>show(await api('forget',{word:w.word})))},'×')))):el('p',{class:'empty'},t('nowords'))),
+        el('section',{},el('h2',{},t('mpaths')),el('p',{class:'soft'},t('mpathslead')),r.paths.length?r.paths.map(p=>el('div',{class:'set walk',style:`--w:${min(8,1+p.walks)}px`},
+          el('div',{},el('b',{},p.words),el('p',{},el('button',{class:'to',onclick:()=>openFile(p.path)},p.path))),el('span',{class:'faint'},`${t('walks',{n:num(p.walks)})}, ${ago(p.time)}`))):el('p',{class:'empty'},t('nopaths'))));
+    }
+    show(await api('learned'));
+  },
+  async agents(box){
+    const r=await api('agents'),doing=r.notes.filter(n=>n.kind==='doing'),tried=r.notes.filter(n=>n.kind!=='doing');
+    const item=n=>el('div',{class:'item'},seal(n.agent),el('div',{},el('b',{},n.agent||t('noname')),el('p',{},n.text),n.paths.length?el('p',{class:'faint'},n.paths.join(', ')):null,n.quiet?el('p',{class:'faint'},t('quiet')):null),el('span',{class:'side'},ago(n.time)));
+    box.replaceChildren(el('h1',{},t('agentsh')),el('p',{class:'lead'},t('agentslead')),
+      el('section',{},el('h2',{},t('doing')),doing.length?doing.map(item):el('p',{class:'empty'},t('nobody'))),
+      el('section',{},el('h2',{},t('tried')),el('p',{class:'soft'},t('triedlead')),tried.length?tried.map(item):el('p',{class:'empty'},t('notried'))),
+      el('section',{},el('h2',{},t('day')),r.asked.length?r.asked.map(a=>el('div',{class:'item'},seal(a.name),el('div',{},el('b',{},a.name||t('noname')),el('p',{},t('q',{n:num(a.questions)}))),el('span',{class:'side'},ago(a.last)))):el('p',{class:'empty'},t('noagents'))));
+  },
+  async checks(box){
+    const list=await api('checks');
+    const verdict=c=>{
+      if(c.exit_code===null)return['none',t('report'),''];
+      if(c.exit_code!==0)return['bad',t('failed'),''];
+      if(c.verdict.startsWith('HOLDS'))return['ok',t('holds'),''];
+      if(c.verdict.startsWith('STALE'))return['warn',t('stale'),t('since',{f:c.verdict.split(': ').slice(1).join(': ')})];
+      if(c.verdict.startsWith('PROVES'))return['none',t('nothing'),t('disturbed')];
+      return['none',t('unknown'),''];
+    };
+    box.replaceChildren(el('h1',{},t('checksh')),el('p',{class:'lead'},t('checkslead')),
+      el('section',{},list.length?list.map(c=>{const [k,word,more]=verdict(c);return el('div',{class:'item check'},el('span',{class:'verdict '+k},word),
+        el('div',{},el('b',{},c.label),more?el('p',{},more):null,c.result?el('code',{},c.result):null),el('span',{class:'side'},c.agent?c.agent+', ':'',ago(c.time),c.exit_code===null?null:[el('br'),t('seconds',{n:num(c.seconds)})]))}):el('p',{class:'empty'},t('nochecks'))));
+  },
+  async settings(box){
+    const save=guard(async body=>{show(await api('settings',body));toast(t('done'))});
+    const row=(title,text,...control)=>el('div',{class:'set'},el('div',{},el('b',{},title),el('p',{},text)),el('div',{class:'do'},control));
+    const toggle=(on,label,f)=>el('button',{class:'switch',role:'switch','aria-checked':String(on),'aria-label':label,onclick:f});
+    const span=n=>n<120?t('minutes',{n:num(n)}):t('hours',{n:num(n/60)});
+    const times=p=>[...new Set([15,30,60,240,1440,p.auto_minutes||30])].sort((a,b)=>a-b);
+    const docsOnly=r=>r.ext.join()==='md';
+    const link=p=>{
+      const say=el('p',{role:'status'},p.state==='on'?el('span',{class:'verdict ok'},t('connected')):p.state==='other'?t('elsewhere',{n:p.note}):p.state==='broken'?el('span',{class:'verdict bad'},p.note):t(p.installed?'notyet':'absent'));
+      const act=(on,label,kind)=>el('button',{class:kind,'aria-label':`${label}: ${p.title}`,onclick:async e=>{
+        e.target.disabled=true;say.textContent=t('connecting');
+        try{show(await api('connect',{id:p.id,on}));toast(t(on?'connectdone':'disconnectdone',{p:p.title}))}catch(x){toast(x.message,true);show(await api('settings'))}
+      }},label);
+      const buttons=p.state==='on'?[act(false,t('disconnect'),'pill')]:!p.installed||p.state==='broken'?[]:[act(true,t(p.state==='other'?'reconnect':'connect'),'main')];
+      return el('div',{class:'set'},el('div',{},el('b',{},p.title),el('p',{},t('p_'+p.id)),say),el('div',{class:'do'},buttons));
+    };
+    function show(s){
+      const folder=r=>{
+        const side=el('div',{class:'do'},el('span',{class:'faint'},t('files',{n:num(r.files)})));
+        if(!r.repo)side.append(el('button',{class:'pill',onclick:()=>{side.replaceChildren(el('span',{},t('sure')),el('button',{class:'pill',onclick:()=>save({set:'remove_root',name:r.name,path:r.path,docs:docsOnly(r)})},t('yes')),el('button',{class:'pill',onclick:()=>show(s)},t('no')));side.lastElementChild.focus()}},t('remove')));
+        const more=[r.path,r.repo&&t('fromgit'),docsOnly(r)&&t('docsonly').toLocaleLowerCase(lang)].filter(Boolean).join(', ');
+        return el('div',{class:'set'},el('div',{},el('b',{},r.name),el('p',{},more,r.exists?null:el('span',{class:'verdict bad'},' '+t('missing')))),side);
+      };
+      const path=el('input',{class:'field',placeholder:t('addpath'),'aria-label':t('addpath'),required:true}),name=el('input',{class:'field',placeholder:t('addname'),'aria-label':t('addname'),required:true}),docs=el('input',{type:'checkbox'}),skip=el('input',{class:'field',placeholder:t('skipadd'),'aria-label':t('skipadd'),required:true});
+      const language=el('select',{'aria-label':t('lang'),onchange:e=>{lang=e.target.value;store.set('lang',lang);words();show(s)}},[['en','English'],['tr','Türkçe']].map(([v,n])=>el('option',{value:v,selected:v===lang},n)));
+      const top=$('page').scrollTop;
+      box.replaceChildren(el('h1',{},t('settingsh')),el('p',{class:'lead'},t('settingslead')),
+        el('section',{},el('h2',{},t('connecth')),el('p',{class:'soft',style:'margin-bottom:14px;max-width:62ch'},t('connectl')),s.connect.programs.map(link),
+          row(t('otherai'),t('otherail'),el('button',{class:'pill',onclick:guard(async()=>{await navigator.clipboard.writeText(s.connect.by_hand);toast(t('settingscopied'))})},t('copysettings')))),
+        el('section',{},el('h2',{},t('window')),row(t('lang'),'',language),row(t('motion'),t('motionl'),toggle(motion,t('motion'),()=>{setMotion(!motion);show(s)})),row(t('names'),t('namesl'),toggle(names,t('names'),()=>{names=!names;store.set('names',names);show(s)}))),
+        el('section',{},el('h2',{},'Dubsar'),row(t('speed'),t('speedl'),toggle(s.server,t('speed'),()=>save({set:'server',value:!s.server}))),
+          s.native?row(t('other'),t('otherl'),el('button',{class:'pill',onclick:guard(()=>api('choose',{}))},t('choose'))):'',
+          row(t('updates'),t('updatesl',{v:s.version}),el('button',{class:'pill',onclick:async e=>{const b=e.target;b.disabled=true;b.textContent=t('updating');
+            try{const r=await api('update',{});toast(r.installed?t('updated',{v:r.installed}):t('newest'))}catch(x){toast(x.message,true)}b.disabled=false;b.textContent=t('updatenow')}},t('updatenow'))),
+          row(t('updateauto'),'',toggle(s.auto_update,t('updateauto'),()=>save({set:'auto_update',value:!s.auto_update})))),
+        s.projects.length?el('section',{},el('h2',{},t('projects')),el('p',{class:'soft',style:'margin-bottom:14px;max-width:62ch'},t('projectsl')),s.projects.map(p=>row(p.name,p.last?t('lastread',{t:ago(p.last)}):t('never'),
+          el('select',{'aria-label':p.name,onchange:e=>save({set:'auto_minutes',name:p.name,value:e.target.value?Number(e.target.value):null})},el('option',{value:''},t('off')),times(p).map(n=>el('option',{value:n,selected:n===p.auto_minutes},t('every',{n:span(n)})))),
+          el('button',{class:'pill',onclick:guard(async()=>{await api('analyze',{name:p.name});toast(t('started'))})},t('now'))))):'',
+        el('section',{},el('h2',{},t('folders')),el('p',{class:'soft',style:'margin-bottom:14px'},t('foldersl')),s.roots.map(folder),
+          el('form',{class:'form',onsubmit:e=>{e.preventDefault();save({set:'add_root',path:path.value,name:name.value,docs:docs.checked})}},path,name,el('label',{},docs,t('docsonly')),el('button',{class:'main'},t('add')))),
+        el('section',{},el('h2',{},t('skip')),el('p',{class:'soft'},t('skipl')),el('div',{class:'chips'},s.skip_dirs.map(d=>el('span',{class:'chip'},d,el('button',{'aria-label':`${t('remove')}: ${d}`,onclick:()=>save({set:'skip_dirs',value:s.skip_dirs.filter(x=>x!==d)})},'×')))),
+          el('form',{style:'display:flex;gap:10px;margin-top:16px',onsubmit:e=>{e.preventDefault();save({set:'skip_dirs',value:[...s.skip_dirs.filter(d=>d!==skip.value.trim()),skip.value]})}},skip,el('button',{class:'pill'},t('add')))),
+        el('section',{},el('h2',{},t('about')),el('p',{class:'soft'},t('aboutl',{size:bytes(s.index_bytes),exact:num(s.exact_files),min:num(Math.round(s.analysis_seconds/60)),v:s.version})),el('p',{class:'faint',style:'overflow-wrap:anywhere'},s.config)));
+      $('page').scrollTop=top;
+    }
+    show(await api('settings'));
+  }
+};
+function go(to){
+  if(to===view)return;view=to;const map=to==='map';$('mapview').hidden=!map;$('page').hidden=map;document.body.classList.toggle('sheet',!map);
+  for(const b of $('nav').children)b.dataset.view===to?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  draw();
+  if(map){renderPanel();run()}else{const box=el('div');$('page').replaceChildren(box);$('page').scrollTop=0;guard(PAGES[to])(box)}
+}
+function setMotion(on){motion=on;store.set('motion',on);tools();draw();run()}
+function tools(){
+  const mode=id=>el('button',{class:'pill','aria-pressed':String(colour===id),onclick:()=>{colour=id;store.set('colour',id);tools();if(gl)paint()}},t(id));
+  $('tools').replaceChildren(mode('area'),mode('recent'),mode('asked'),mode('walked'),el('button',{class:'pill',onclick:()=>setMotion(!motion)},t(motion?'still':'move')));
+}
+function words(){
+  document.documentElement.lang=lang;$('q').placeholder=t('search');$('q').setAttribute('aria-label',t('search'));canvas.setAttribute('aria-label',t('canvas'));
+  $('nav').replaceChildren(...['map','myelin','agents','checks','settings'].map(v=>el('button',{'data-view':v,'aria-current':v===view?'page':null,onclick:()=>go(v)},t(v))));
+  tools();renderFeed();renderState();
+}
+addEventListener('resize',()=>{resize();run()});document.addEventListener('visibilitychange',run);
+words();if(gl)setup();resize();
+guard(async()=>{await loadMap();poll();const s=await api('settings');$('project').textContent=s.project;document.title=`Dubsar, ${s.project}`})();
+</script>
+</body>
+</html>
