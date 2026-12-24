@@ -1,12 +1,11 @@
-//! Reflex: small commands that only look, answered without a shell. A reflex does not wait for the brain; these do not
-//! wait for a terminal to start, and several of them fit into one call.
+//! Reflex: small commands that only look, answered without a shell. No terminal has to
+//! start, and several of them fit into one call.
 //!
 //! It must never become a way around the permissions an agent has in its shell, so everything here is a list of what is
 //! allowed: no shell, no pipes, no programs but git, of git only what cannot write, and files only below the
 //! directories the config names.
 //!
-//! It also habituates. A nerve cell stops answering to what stays the same; an agent that repeats a command within a
-//! few minutes is told what changed since, not everything again.
+//! It does not repeat itself either: an agent that asks the same within 20 minutes is told what changed since.
 use crate::answer::Args;
 use crate::config::Config;
 use crate::{branches, journal, usage};

@@ -1,5 +1,4 @@
-//! What the agents teach by asking. In a brain, a path that is used often gets a thicker coat of myelin and carries
-//! signals faster; here a question that led somewhere leads there faster the next time.
+//! What the agents teach by asking: a question that led somewhere leads there faster the next time.
 //!
 //! Two things are learned, both only from what an agent did or said, never guessed from the text:
 //! * *meanings*: an agent says which words this project uses for its own (`hair=saç`); from then on they are one word
