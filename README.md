@@ -19,6 +19,8 @@ Shared memory for coding agents. One local index answers two questions at once: 
 
 **[What every module does](docs/MODULES.md)**, in detail.
 
+Dubsar is made by Neurift, which is designing [Neurift OS](https://neuriftos.com), a Linux workspace for coding agents.
+
 ## Start
 
 1. Download the program for your system from the [newest release](https://github.com/neurift/dubsar/releases/latest). It is a single file and needs nothing else.
