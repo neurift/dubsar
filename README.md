@@ -2,8 +2,6 @@
 
 Shared memory for coding agents. One local index answers two questions at once: **where is this in the code** and **what did we already decide about it**.
 
-*Dub-sar* is Sumerian for "tablet writer", the scribe.
-
 - **Always current.** Every command first re-reads only the files that changed. There is no rebuild step.
 - **Gives the code, not just the place.** `show` prints one function or section instead of a whole file.
 - **Warns before a change.** `impact` lists the functions that use something, calls through traits, files that usually change with it and plans that mention it.
@@ -67,7 +65,7 @@ dubsar ask "hair flickers near the camera" --means "hair=saç, flickers=titreme,
   LEARNED for everybody: hair=sac, flickers=titreme, near=yakin
 ```
 
-It also remembers where questions led. If an agent asks something and then opens a file with `show` or `impact`, similar questions lean towards that file from then on, a little more with each walk; unused paths fade. Habits can be wrong, so a file whose words answer the whole question keeps its first place whatever was learned; where the words answer a good part of it, repeating a path does not lift a file to the top on its own. Every hit that a path lifted says how often it was walked, so a wrong habit can be seen and removed with `forget`. In a brain, myelin does the same for the paths used most.
+It also remembers where questions led. If an agent asks something and then opens a file with `show` or `impact`, similar questions lean towards that file from then on, a little more with each walk; unused paths fade. Habits can be wrong, so a file whose words answer the whole question keeps its first place whatever was learned; where the words answer a good part of it, repeating a path does not lift a file to the top on its own. Every hit that a path lifted says how often it was walked, so a wrong habit can be seen and removed with `forget`.
 
 There is no model and nothing is guessed: a word is only taken if your project uses it, a path only if the agent gave its name (`--as`) and opened exactly one file. `dubsar learned` lists everything, `dubsar forget WORD` removes a wrong one.
 
@@ -91,7 +89,7 @@ dubsar run "git status --short" "git log --oneline -5" "tail -n 20 build.log" "l
 
 Agents spend many calls on commands that only look. `run` takes up to twelve of them at once and answers without starting a shell: `ls`, `find DIR PATTERN`, `head`, `tail`, `cat`, `wc`, `du`, `stat`, and the parts of `git` that cannot write. Long answers are cut and say so, and nothing runs longer than ten seconds.
 
-**It habituates.** A nerve cell stops answering to what stays the same. If an agent with a name repeats a command within twenty minutes, it is told what changed since, or that nothing did; `--full` repeats everything.
+**It does not repeat itself.** If an agent with a name repeats a command within twenty minutes, it is told what changed since, or that nothing did; `--full` repeats everything.
 
 **It is not a way around your permissions.** There are no pipes and no other programs, options of git are a list of allowed ones, and files are opened only below the directories in your config. Keys, tokens, `.env` files and `.git` are never opened, not even through `git show`; add your own names under `[reflex]`. This goes by names: a password inside an ordinary file is not recognised.
 
