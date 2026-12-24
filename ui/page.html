@@ -176,9 +176,9 @@ en: {
   nohits:'Nothing found. Try a word that appears in the code, a comment or a commit message.', hits:'{n} results in {ms}',
   parts:'Contents', usedby:'Used by', uses:'Uses', exact:'Links are exact.', byname:'Links are matched by name and may be incomplete.', changed:'changed {t}', nolinks:'No links known.', copy:'Copy path', copied:'Path copied', tokens:'about {n} tokens',
   area:'By place', recent:'Recently changed', asked:'Most asked', walked:'Learned paths', still:'Pause', move:'Move', files:'{n} files',
-  agentsh:'Who is at work', agentslead:'Every agent has its own seal, the way a scribe signed a tablet. What they say here is told to anyone who opens the same files.',
+  agentsh:'Who is at work', agentslead:'What agents write here is told to anyone who opens the same files.',
   doing:'Working on', quiet:'Probably finished: the files have not changed for a while', tried:'What did not work', triedlead:'Written down so that nobody tries it again.', notried:'No dead ends written down.', day:'Asked in the last 24 hours', q:'{n} questions', noname:'No name given', noagents:'Nobody has asked anything in the last 24 hours.',
-  myelinh:'What asking has taught', myelinlead:'In a brain, the paths used most get a thicker coat of myelin and carry signals faster. Here a question that led to a file leads there faster the next time, for every agent.',
+  myelinh:'What asking has taught', myelinlead:'A question that led to a file leads there faster the next time, for every agent.',
   mwords:'Words', mwordslead:'What agents call it, and what this project calls it.', nowords:'No words yet. When an answer is weak, Dubsar asks the agent what its words are called here.', mpaths:'Paths', mpathslead:'Questions, and the file they led to.', nopaths:'No paths yet. They form when an agent asks something and then opens a file.', walks:'walked {n}×', ledhere:'Learned: questions like this led here {n}×', forget:'Forget', learnedline:'Myelin has learned {w} words and {p} paths',
   checksh:'What is proven', checkslead:'Each check remembers the exact code it ran on. When the code changes, the proof no longer counts.',
   holds:'Still holds', stale:'Out of date', unknown:'Cannot tell', nothing:'Proves nothing', failed:'Failed', report:'Only reported', seconds:'{n} s', nochecks:'Nothing recorded yet. Agents record a check with: dubsar record -- cargo test', since:'Changed since: {f}', disturbed:'Files changed while it ran.',
@@ -209,9 +209,9 @@ tr: {
   nohits:'Bir şey bulunamadı. Kodda, açıklamalarda ya da kayıt notlarında geçen bir kelime dene.', hits:'{ms} içinde {n} sonuç',
   parts:'İçindekiler', usedby:'Kullananlar', uses:'Kullandıkları', exact:'Bağlantılar kesin.', byname:'Bağlantılar ad eşleşmesiyle bulundu, eksik olabilir.', changed:'{t} değişti', nolinks:'Bilinen bağlantı yok.', copy:'Yolu kopyala', copied:'Yol kopyalandı', tokens:'yaklaşık {n} token',
   area:'Yerine göre', recent:'Son değişenler', asked:'En çok sorulanlar', walked:'Öğrenilen yollar', still:'Durdur', move:'Hareket', files:'{n} dosya',
-  agentsh:'Kim ne yapıyor', agentslead:'Her ajanın kendi mührü var; eski kâtipler de tabletlerini böyle imzalardı. Buraya yazdıkları, aynı dosyaları açan herkese söylenir.',
+  agentsh:'Kim ne yapıyor', agentslead:'Ajanların buraya yazdıkları, aynı dosyaları açan herkese söylenir.',
   doing:'Üzerinde çalışılanlar', quiet:'Büyük ihtimalle bitti: dosyaları bir süredir değişmedi', tried:'Denenip olmayanlar', triedlead:'Kimse bir daha denemesin diye yazıldı.', notried:'Yazılmış bir çıkmaz yok.', day:'Son 24 saatte soranlar', q:'{n} soru', noname:'Adını vermemiş', noagents:'Son 24 saatte kimse bir şey sormadı.',
-  myelinh:'Sorulardan öğrenilenler', myelinlead:'Beyinde çok kullanılan yolların miyelin kılıfı kalınlaşır, sinyal daha hızlı geçer. Burada da bir soru hangi dosyaya götürdüyse, bir dahaki sefere her ajanı oraya daha çabuk götürür.',
+  myelinh:'Sorulardan öğrenilenler', myelinlead:'Bir soru hangi dosyaya götürdüyse, bir dahaki sefere her ajanı oraya daha çabuk götürür.',
   mwords:'Kelimeler', mwordslead:'Ajanların ne dediği ve bu projede ona ne dendiği.', nowords:'Henüz kelime yok. Cevap zayıf olunca Dubsar, ajana kelimelerinin burada ne anlama geldiğini sorar.', mpaths:'Yollar', mpathslead:'Sorular ve götürdükleri dosya.', nopaths:'Henüz yol yok. Bir ajan soru sorup ardından bir dosya açınca oluşur.', walks:'{n} kez geçildi', ledhere:'Öğrenilmiş: buna benzer sorularda buraya {n} kez gidildi', forget:'Unut', learnedline:'Myelin {w} kelime ve {p} yol öğrendi',
   checksh:'Neler kanıtlı', checkslead:'Her sınama hangi kodda koştuğunu tam olarak hatırlar. Kod değişince kanıt geçerliliğini yitirir.',
   holds:'Hâlâ geçerli', stale:'Bayatladı', unknown:'Bilinemiyor', nothing:'Kanıt sayılmaz', failed:'Başarısız', report:'Yalnız bildirildi', seconds:'{n} sn', nochecks:'Henüz kayıt yok. Ajanlar bir sınamayı şöyle kaydeder: dubsar record -- cargo test', since:'O günden beri değişen: {f}', disturbed:'Koşarken dosyalar değişti.',
@@ -270,7 +270,7 @@ const guard = f => async (...a) => { try { await f(...a) } catch (e) { console.e
 function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function randomOf(seed){let s=seed||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
 
-/** A cuneiform seal, always the same for the same name: wedges pressed into a small tablet. */
+/** A small sign for an agent, always the same for the same name. */
 function seal(name, small){
   const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg'), r=randomOf(hash(name||'?'));
   svg.setAttribute('viewBox','0 0 40 40'); svg.setAttribute('class','seal'+(small?' small':'')); svg.setAttribute('aria-hidden','true');
