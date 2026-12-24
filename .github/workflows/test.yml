@@ -5,6 +5,10 @@ on:
   pull_request:
 permissions:
   contents: read
+# A newer change makes the tests of the older one pointless.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:

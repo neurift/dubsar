@@ -1,6 +1,8 @@
-# A tag like v0.2.0 builds the programs, tests them on their own system and publishes them with their sums.
+# Builds the programs, tests them and publishes them with their sums, as the version in Cargo.toml.
+# Started by hand from the Actions page (it makes the tag itself, at the very end) or by pushing a tag like v0.2.0.
 name: release
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 permissions:
@@ -22,6 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.target }}
       - name: The tag is the version in Cargo.toml
+        if: github.ref_type == 'tag'
         shell: bash
         run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - run: cargo test --locked
@@ -44,9 +47,12 @@ jobs:
           path: out
           merge-multiple: true
       - run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          test -n "$version"
           cd out
-          { echo "version ${GITHUB_REF_NAME#v}"; sha256sum dubsar-*; } > release.txt
+          test "$(ls dubsar-* | wc -l)" = 4
+          { echo "version $version"; sha256sum dubsar-*; } > release.txt
           cat release.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Dubsar ${GITHUB_REF_NAME#v}" --generate-notes dubsar-* release.txt ../LICENSE ../THIRD-PARTY.txt
+          gh release create "v$version" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "Dubsar $version" --generate-notes dubsar-* release.txt ../LICENSE ../THIRD-PARTY.txt
         env:
           GH_TOKEN: ${{ github.token }}
