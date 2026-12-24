@@ -94,7 +94,7 @@ It matches words and not meaning. That gap is what `myelin` is for.
 
 ### `myelin`
 
-What the agents teach by asking. In a brain, a path that is used often gets a thicker coat of myelin and carries signals faster.
+What the agents teach by asking. A question that led to a file leads there faster the next time.
 
 - **Meanings.** An agent says what its words are called in this project (`--means "hair=saç"`). From then on they are one word for everybody. A word is only taken if the project really uses it.
 - **Paths.** An agent asks something and then opens a file. Similar questions lean towards that file from then on, more with every walk. Unused paths lose half of their strength in 120 days.
@@ -178,7 +178,7 @@ Only what Dubsar ran itself is proof. `report` keeps what somebody else saw, for
 
 **It is not a way around permissions.** There is no shell, no pipe and no redirection. The only other program is git, with a list of allowed commands and options. Files are opened only below the directories in the config, and links are not followed out of them. `.env` files, keys, tokens and `.git` are never opened, not even through `git show`. A command ends after ten seconds.
 
-**It habituates.** A nerve cell stops answering to what stays the same. An agent that repeats a command within 20 minutes hears only what changed; `--full` repeats everything. An agent without a name always gets everything.
+**It does not repeat itself.** An agent that repeats a command within 20 minutes hears only what changed; `--full` repeats everything. An agent without a name always gets everything.
 
 Private files are recognised by their names. A password inside an ordinary file is not.
 
