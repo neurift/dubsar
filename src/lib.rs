@@ -1,0 +1,30 @@
+//! Dubsar: one local index over code, plans and decisions, shared by many agents at once.
+pub mod answer;
+#[cfg(any(windows, target_os = "macos"))]
+pub mod app;
+pub mod background;
+mod branches;
+pub mod config;
+pub mod connect;
+pub mod exact;
+pub mod grep;
+mod history;
+pub mod impact;
+pub mod index;
+pub mod journal;
+pub mod mcp;
+pub mod myelin;
+mod parse;
+pub mod proof;
+pub mod reflex;
+pub mod rename;
+pub mod search;
+pub mod server;
+pub mod session;
+pub mod setup;
+pub mod show;
+pub mod targets;
+mod text;
+pub mod ui;
+pub mod update;
+pub mod usage;
