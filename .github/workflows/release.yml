@@ -12,25 +12,31 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, file: dubsar.exe, name: dubsar-windows-x64.exe }
+          - { os: windows-latest, programs: x86_64-pc-windows-msvc=dubsar-windows-x64.exe, name: windows }
           # the oldest one there is, so that the program also runs on older systems
-          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, file: dubsar, name: dubsar-linux-x64 }
-          - { os: macos-latest, target: aarch64-apple-darwin, file: dubsar, name: dubsar-macos-arm64 }
-          - { os: macos-latest, target: x86_64-apple-darwin, file: dubsar, name: dubsar-macos-x64 }
+          - { os: ubuntu-22.04, programs: x86_64-unknown-linux-gnu=dubsar-linux-x64, name: linux }
+          # both on one machine: there are few of them
+          - { os: macos-latest, programs: aarch64-apple-darwin=dubsar-macos-arm64 x86_64-apple-darwin=dubsar-macos-x64, name: macos }
     runs-on: ${{ matrix.os }}
     env:
       RUSTFLAGS: ${{ matrix.os == 'windows-latest' && '-C target-feature=+crt-static' || '' }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.target }}
+      - run: rustup update stable && rustup default stable
       - name: The tag is the version in Cargo.toml
         if: github.ref_type == 'tag'
         shell: bash
         run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - run: cargo test --locked
-      - run: cargo build --release --locked --target ${{ matrix.target }}
       - shell: bash
-        run: mkdir out && cp "target/${{ matrix.target }}/release/${{ matrix.file }}" "out/${{ matrix.name }}"
+        run: |
+          mkdir out
+          for p in ${{ matrix.programs }}; do
+            target=${p%%=*}; name=${p#*=}; exe=; case $name in *.exe) exe=.exe;; esac
+            rustup target add $target
+            cargo build --release --locked --target $target
+            cp target/$target/release/dubsar$exe out/$name
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
