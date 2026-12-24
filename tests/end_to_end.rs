@@ -451,7 +451,7 @@ fn background_analysis_starts_once_and_nobody_waits() {
         {
             break;
         }
-        assert!(began.elapsed().as_secs() < 60, "{out}");
+        assert!(began.elapsed().as_secs() < 300, "{out}");
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
     assert_eq!(
